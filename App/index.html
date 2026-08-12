@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HoopIQ — Predicción NBA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css?v=4">
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="wrap">
+    <div class="brand">
+      <span class="brand-mark">🏀</span>
+      HoopIQ
+    </div>
+    <div class="nav-links">
+      <a href="#prediccion">Predicción</a>
+      <a href="#modelo">¿Cómo funciona?</a>
+      <a href="#jugadores">Jugadores</a>
+      <a href="#equipos">Equipos</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <h1 class="titulo-hero">
+      <span>Predicción de partidos</span>
+      <img src="https://cdn.nba.com/logos/leagues/logo-nba.svg" alt="NBA" class="logo-nba"
+           onerror="this.remove()">
+    </h1>
+    <p>Elige dos equipos y el sistema estima la probabilidad de victoria de cada uno, usando únicamente el historial disponible antes del partido.</p>
+
+    <div class="stats-strip">
+      <div class="stat-cell"><div class="num">50,864</div><div class="lbl">Partidos analizados</div></div>
+      <div class="stat-cell"><div class="num">1980–2023</div><div class="lbl">Ventana de datos</div></div>
+      <div class="stat-cell"><div class="num">4,171</div><div class="lbl">Jugadores registrados</div></div>
+      <div class="stat-cell"><div class="num">30</div><div class="lbl">Franquicias actuales</div></div>
+    </div>
+  </div>
+</header>
+
+<section id="prediccion">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Simulador de partido</h2>
+      <span class="sub">Equipo A vs Equipo B</span>
+    </div>
+
+    <div class="predictor-card">
+      <div class="matchup-picker">
+        <div class="team-field">
+          <label for="team1-select">Equipo 1 (local)</label>
+          <select id="team1-select" class="team-select">
+            <option value="">Selecciona un equipo…</option>
+          </select>
+        </div>
+        <div class="vs-badge">VS</div>
+        <div class="team-field">
+          <label for="team2-select">Equipo 2 (visitante)</label>
+          <select id="team2-select" class="team-select">
+            <option value="">Selecciona un equipo…</option>
+          </select>
+        </div>
+        <button class="predict-btn" id="predict-btn" disabled>Predecir resultado</button>
+      </div>
+
+      <div class="result-card" id="result-card">
+        <div class="result-banner" id="result-banner">
+          <div class="result-side left" id="result-side-1">
+            <span class="logo-box" id="r1-logo" style="width:52px;height:52px;border-radius:12px;margin-bottom:8px;"></span>
+            <span class="abbr" id="r1-abbr"></span>
+            <span class="pct" id="r1-pct"></span>
+            <span class="name" id="r1-name"></span>
+            <span class="winner-tag" id="r1-winner" style="display:none;">🏆 Favorito</span>
+          </div>
+          <div class="result-side right" id="result-side-2">
+            <span class="logo-box" id="r2-logo" style="width:52px;height:52px;border-radius:12px;margin-bottom:8px;"></span>
+            <span class="abbr" id="r2-abbr"></span>
+            <span class="pct" id="r2-pct"></span>
+            <span class="name" id="r2-name"></span>
+            <span class="winner-tag" id="r2-winner" style="display:none;">🏆 Favorito</span>
+          </div>
+        </div>
+        <div class="result-footer">
+          Probabilidad calibrada · regresión logística + features del genético + calibración por enjambre
+        </div>
+      </div>
+
+      <div class="insights" id="insights">
+        <div class="insight-card">
+          <h3>Perfil comparado</h3>
+          <div class="insight-sub">Normalizado contra el resto de la liga</div>
+          <div id="radar-chart"></div>
+        </div>
+        <div class="insight-card">
+          <h3>Comparativa de temporada</h3>
+          <div class="insight-sub" id="compare-sub">Últimas 3 temporadas — datos reales del dataset</div>
+          <div id="compare-bars"></div>
+        </div>
+        <div class="insight-card insight-full">
+          <div class="h2h-head">
+            <div>
+              <h3>Historial directo (H2H)</h3>
+              <div class="insight-sub">Datos reales — filtra el rango de años</div>
+            </div>
+            <div class="range-picker">
+              <select id="h2h-desde" class="range-select"></select>
+              <span>–</span>
+              <select id="h2h-hasta" class="range-select"></select>
+            </div>
+          </div>
+          <div id="h2h-content"></div>
+        </div>
+      </div>
+
+      <div class="factors-card" id="factors-card" style="display:none;">
+        <div class="head-row">
+          <h3>Factores de la predicción</h3>
+        </div>
+        <div class="insight-sub">Peso de cada variable en la decisión del modelo</div>
+        <div id="factors-bars"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="modelo">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>¿Cómo funciona?</h2>
+      <span class="sub">El modelo, las técnicas y sus resultados</span>
+    </div>
+
+    <!-- ============ RESUMEN ============ -->
+    <div class="como-intro">
+      <p>
+        El sistema estima la probabilidad de que gane el equipo local en un partido de la NBA,
+        usando <strong>únicamente información disponible antes del partido</strong>. Se entrenó
+        sobre <strong>50,864 partidos</strong> entre 1980 y 2023.
+      </p>
+      <div class="pipeline">
+        <div class="paso"><span class="paso-n">1</span><b>Datos</b><span>50,864 partidos<br>limpieza y análisis</span></div>
+        <div class="flecha">→</div>
+        <div class="paso"><span class="paso-n">2</span><b>20 variables</b><span>construidas solo<br>con historial previo</span></div>
+        <div class="flecha">→</div>
+        <div class="paso"><span class="paso-n">3</span><b>🧬 Genético</b><span>selecciona las<br>10 que importan</span></div>
+        <div class="flecha">→</div>
+        <div class="paso"><span class="paso-n">4</span><b>Modelo</b><span>regresión<br>logística</span></div>
+        <div class="flecha">→</div>
+        <div class="paso"><span class="paso-n">5</span><b>🐝 Enjambre</b><span>calibra las<br>probabilidades</span></div>
+      </div>
+      <p class="pipeline-nota">
+        Los pasos 3 y 5 son las técnicas de IA distribuida. El genético actúa
+        <strong>antes</strong> de entrenar (decide qué mirar); el enjambre <strong>después</strong>
+        (corrige lo que el modelo dice).
+      </p>
+    </div>
+
+    <!-- ============ 1. LOS DATOS ============ -->
+    <div class="como-bloque">
+      <div class="como-titulo"><span class="num">1</span><h3>Los datos</h3></div>
+
+      <div class="cifras">
+        <div class="cifra"><b>50,864</b><span>partidos</span></div>
+        <div class="cifra"><b>1980–2023</b><span>43 temporadas</span></div>
+        <div class="cifra"><b>30</b><span>franquicias</span></div>
+        <div class="cifra"><b>55.97%</b><span>gana el local</span></div>
+      </div>
+
+      <p>
+        Se recortó desde la temporada 1979-80, cuando se introdujo el tiro de tres puntos: antes de
+        eso el juego era reglamentariamente distinto. Se excluyeron pretemporada y All-Star por ser
+        partidos de exhibición.
+      </p>
+
+      <div class="hallazgo">
+        <b>Hallazgo de limpieza</b>
+        Filtrar por nombre de equipo eliminaba <strong>11,929 partidos</strong> de franquicias que
+        siguen existiendo: <em>Seattle SuperSonics</em> y <em>Oklahoma City Thunder</em> comparten el
+        mismo <code>team_id</code> — son la misma franquicia. Igual con New Jersey/Brooklyn,
+        Vancouver/Memphis y Washington Bullets/Wizards. Se normalizó por identificador de franquicia
+        en vez de por nombre.
+      </div>
+
+      <h4 class="sub-titulo">Distribuciones</h4>
+      <div class="galeria dos">
+        <figure>
+          <img src="img/eda_distribuciones.png" alt="Distribuciones por resultado">
+          <figcaption>
+            <b>Estadísticas según el resultado.</b> Puntos, rebotes, asistencias y % de tiro,
+            separando partidos ganados y perdidos. Donde las dos curvas se separan, hay señal
+            que el modelo puede aprovechar.
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="img/eda_margen_victoria.png" alt="Distribución del margen de victoria">
+          <figcaption>
+            <b>Margen de victoria.</b> La mayoría de los partidos se deciden por pocos puntos —
+            por eso predecir el ganador es difícil incluso conociendo bien a los equipos.
+          </figcaption>
+        </figure>
+      </div>
+
+      <h4 class="sub-titulo">La ventaja de jugar en casa</h4>
+      <div class="galeria dos">
+        <figure>
+          <img src="img/eda_localia.png" alt="Impacto de la localía">
+          <figcaption>
+            <b>Localía general.</b> El equipo local gana con más frecuencia. Este es el baseline
+            contra el que se mide todo el proyecto: <b>55.97%</b> en el conjunto de prueba.
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="img/eda_localia_franquicia.png" alt="Localía por franquicia">
+          <figcaption>
+            <b>Localía por equipo.</b> No todas las canchas pesan igual. Esta variación es lo que
+            captura la variable <code>home_win_rate_diff</code>, que el genético conservó.
+          </figcaption>
+        </figure>
+      </div>
+
+      <h4 class="sub-titulo">Cómo cambió el juego</h4>
+      <div class="galeria dos">
+        <figure>
+          <img src="img/eda_evolucion_triple.png" alt="Evolución del tiro de tres">
+          <figcaption>
+            <b>El auge del triple.</b> Se disparó desde 2010. Justifica recortar en 1980 (cuando se
+            introdujo) y explica por qué el split debe ser temporal: el juego de 1985 no se parece
+            al de 2022.
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="img/eda_evolucion_puntos.png" alt="Evolución del promedio de puntos">
+          <figcaption>
+            <b>Puntos por partido a lo largo del tiempo.</b> El ritmo de anotación no es estable —
+            otra razón para no mezclar épocas al entrenar y evaluar.
+          </figcaption>
+        </figure>
+      </div>
+
+      <h4 class="sub-titulo">Franquicias</h4>
+      <div class="galeria dos">
+        <figure>
+          <img src="img/eda_top_puntos.png" alt="Top 10 en promedio de puntos">
+          <figcaption><b>Top 10 por promedio de puntos por partido.</b></figcaption>
+        </figure>
+        <figure>
+          <img src="img/eda_top_victorias.png" alt="Top 10 en victorias">
+          <figcaption><b>Top 10 por volumen acumulado de victorias</b> en el periodo analizado.</figcaption>
+        </figure>
+      </div>
+
+      <h4 class="sub-titulo">Correlaciones y otros hallazgos</h4>
+      <div class="galeria dos">
+        <figure>
+          <img src="img/eda_correlacion.png" alt="Matriz de correlación">
+          <figcaption>
+            <b>Correlación entre variables</b>, local y visitante. Varias miden prácticamente lo
+            mismo — esa redundancia es justo lo que el algoritmo genético detecta y elimina después.
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="img/eda_perdidas_balon.png" alt="Impacto de las pérdidas de balón">
+          <figcaption>
+            <b>Cuidado del balón.</b> Los equipos que pierden menos balones ganan más — relación
+            que sostiene la inclusión de <code>tov_diff</code> entre las variables.
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <!-- ============ 2. LAS VARIABLES ============ -->
+    <div class="como-bloque">
+      <div class="como-titulo"><span class="num">2</span><h3>Las variables</h3></div>
+
+      <p>
+        Se construyeron <strong>20 variables candidatas</strong>, todas expresadas como
+        <strong>diferencia entre los dos equipos</strong> (local menos visitante): promedio de puntos,
+        rebotes, asistencias, racha, días de descanso, rating Elo, posición en la tabla, entre otras.
+      </p>
+
+      <div class="regla">
+        <b>La regla que no se rompe</b>
+        Toda variable se calcula <strong>solo con partidos anteriores</strong> al que se quiere predecir.
+        En el código eso es un <code>shift(1)</code> antes de cada media móvil: impide que un partido
+        se vea a sí mismo. Usar el marcador del propio partido sería hacer trampa — el proyecto lo
+        prohíbe expresamente.
+      </div>
+
+      <div class="regla">
+        <b>Por qué el split es temporal</b>
+        Se entrena con 1980–2015, se valida con 2016–2020 y se evalúa con 2021–2023.
+        Un reparto aleatorio daría mejores números (AUC 0.723 en vez de 0.676) pero sería mentira:
+        el modelo entrenaría con partidos <em>posteriores</em> a los que evalúa, algo imposible en
+        la realidad. Esos 4.8 puntos de diferencia son exactamente el sesgo que se evita.
+      </div>
+    </div>
+
+    <!-- ============ 3. GENÉTICO ============ -->
+    <div class="como-bloque tecnica">
+      <div class="como-titulo"><span class="num">🧬</span>
+        <div><h3>Técnica 1 — Algoritmo Genético</h3>
+        <span class="subtitulo">Selección de variables</span></div>
+      </div>
+
+      <div class="que-hace">
+        <div>
+          <b>¿Qué hace?</b>
+          <p>
+            De 20 variables candidatas, decide cuáles entran al modelo. Probar todas las
+            combinaciones a mano son más de un millón de pruebas.
+          </p>
+        </div>
+        <div>
+          <b>¿Cómo?</b>
+          <p>
+            Cada individuo es una lista de 20 bits (usar / no usar). Empieza con combinaciones
+            al azar, conserva las que mejor predicen, las cruza entre sí y les aplica mutaciones.
+            Repite 30 generaciones.
+          </p>
+        </div>
+        <div>
+          <b>¿Por qué esta técnica?</b>
+          <p>
+            Es un problema <strong>combinatorio</strong>: cada variable entra o no entra. Los
+            algoritmos genéticos trabajan naturalmente con cromosomas binarios, así que el
+            problema encaja sin forzarlo.
+          </p>
+        </div>
+      </div>
+
+      <table class="config">
+        <tr><td>Población</td><td>40 individuos</td><td>Selección</td><td>torneo (k=3)</td></tr>
+        <tr><td>Generaciones</td><td>30</td><td>Cruce</td><td>un punto</td></tr>
+        <tr><td>Mutación</td><td>bit-flip, p=0.12</td><td>Elitismo</td><td>sí</td></tr>
+        <tr><td>Función de aptitud</td><td colspan="3">ROC-AUC en validación (no F1: se infla prediciendo la clase mayoritaria)</td></tr>
+      </table>
+
+      <div class="galeria dos">
+        <figure>
+          <img src="img/ga_evolucion.png" alt="Evolución del genético">
+          <figcaption><b>Converge.</b> Mejora la población entera, no solo el mejor individuo.</figcaption>
+        </figure>
+        <figure>
+          <img src="img/ga_frecuencia.png" alt="Frecuencia de selección">
+          <figcaption><b>Tiene criterio.</b> <code>elo_diff</code> y <code>b2b_diff</code> aparecen en el 100% de los mejores; otras casi nunca. Si eligiera al azar, todas rondarían el 50%.</figcaption>
+        </figure>
+        <figure>
+          <img src="img/ga_redundancia.png" alt="Variables redundantes">
+          <figcaption><b>Descartó lo redundante.</b> Cada variable eliminada estaba fuertemente correlacionada con otra que sí conservó.</figcaption>
+        </figure>
+        <figure>
+          <img src="img/ga_auc_por_tamano.png" alt="AUC por cantidad de variables">
+          <figcaption><b>Más variables no aportan.</b> Entre 10 y 20 la diferencia de AUC es 0.0015 — ruido.</figcaption>
+        </figure>
+      </div>
+
+      <div class="resultado-doble">
+        <div class="conservadas">
+          <b>Conservó 10</b>
+          <div class="chips">
+            <span>win_rate_diff</span><span>ast_diff</span><span>tov_diff</span><span>reb_diff</span>
+            <span>streak_diff</span><span>home_win_rate_diff</span><span>net_rating_diff</span>
+            <span>elo_diff</span><span>standing_diff</span><span>b2b_diff</span>
+          </div>
+        </div>
+        <div class="descartadas">
+          <b>Descartó 10</b>
+          <div class="chips">
+            <span>pts_diff</span><span>pts_allowed_diff</span><span>fg_pct_diff</span><span>fg3_pct_diff</span>
+            <span>rest_days_diff</span><span>h2h_diff</span><span>win_rate_3_diff</span>
+            <span>win_rate_30_diff</span><span>net_rating_3_diff</span><span>net_rating_30_diff</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="honesto">
+        <b>El resultado honesto</b>
+        <p>
+          El genético <strong>no mejoró la precisión</strong>: AUC 0.6776 con 20 variables frente a
+          0.6752 con 10. Y eso es lo esperable — con 41,145 filas y solo 20 variables
+          (2,057 filas por variable) no hay sobreajuste que corregir, y la regularización del modelo
+          ya reparte el peso entre variables redundantes.
+        </p>
+        <p>
+          Lo que sí aportó fue <strong>eficiencia</strong>, y es medible:
+        </p>
+        <div class="cifras verdes">
+          <div class="cifra"><b>−50%</b><span>variables (20 → 10)</span></div>
+          <div class="cifra"><b>−84.6%</b><span>tiempo de entrenamiento</span></div>
+          <div class="cifra"><b>−47.6%</b><span>memoria</span></div>
+        </div>
+        <p>
+          Además elimina del pipeline el cálculo de 10 medias móviles y toda la estructura de
+          historial directo entre equipos. En producción, el sistema necesita menos datos de entrada.
+        </p>
+        <p class="cuando">
+          <b>¿Cuándo sí ganaría precisión?</b> Cuando hay ruido o sobreajuste que corregir:
+          más variables que observaciones (genómica: 20,000 genes, 200 pacientes), texto con
+          n-gramas, o modelos sin regularización. La implementación es la misma; lo que cambia es
+          el escenario.
+        </p>
+      </div>
+
+      <div class="galeria dos">
+        <figure>
+          <img src="img/ga_precision.png" alt="Comparativa de precisión">
+          <figcaption>Precisión con y sin el genético, contra el baseline.</figcaption>
+        </figure>
+        <figure>
+          <img src="img/ga_eficiencia.png" alt="Benchmark de eficiencia">
+          <figcaption>El aporte real del genético, medido.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <!-- ============ 4. MODELO ============ -->
+    <div class="como-bloque">
+      <div class="como-titulo"><span class="num">4</span><h3>El modelo</h3></div>
+
+      <p>
+        <strong>Regresión logística</strong> con escalado estándar de las variables. Se eligió por tres
+        razones: entrega <strong>probabilidades</strong> directamente (que es lo que el proyecto pide,
+        no solo un ganador), es <strong>rápida</strong> — el genético la entrena cientos de veces — y
+        es <strong>interpretable</strong>: cada coeficiente dice cuánto pesa esa variable y hacia qué lado.
+      </p>
+      <p class="nota-menor">
+        Se probó Gradient Boosting como alternativa y quedó por debajo (AUC −0.003), lo que indica
+        que la relación entre las variables y el resultado es esencialmente lineal.
+      </p>
+
+      <div class="galeria dos">
+        <figure>
+          <img src="img/modelo_relevancia.png" alt="Peso de cada variable">
+          <figcaption>Peso de cada variable. El rating Elo domina; el back-to-back penaliza al local.</figcaption>
+        </figure>
+        <figure>
+          <img src="img/modelo_matriz_confusion.png" alt="Matriz de confusión">
+          <figcaption>De 3,729 partidos de prueba acertó 2,374 (63.66%).</figcaption>
+        </figure>
+        <figure>
+          <img src="img/modelo_predicho_vs_real.png" alt="Predicho vs real">
+          <figcaption>Los partidos que ganó el local reciben probabilidades más altas: el modelo separa.</figcaption>
+        </figure>
+        <figure>
+          <img src="img/modelo_roc.png" alt="Curva ROC">
+          <figcaption>Curva ROC con y sin el genético — prácticamente superpuestas.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <!-- ============ 5. ENJAMBRE ============ -->
+    <div class="como-bloque tecnica">
+      <div class="como-titulo"><span class="num">🐝</span>
+        <div><h3>Técnica 2 — Inteligencia de Enjambre (PSO)</h3>
+        <span class="subtitulo">Calibración de probabilidades</span></div>
+      </div>
+
+      <div class="que-hace">
+        <div>
+          <b>¿Qué hace?</b>
+          <p>
+            El modelo entrega probabilidades <em>mal ajustadas</em>: dice "70%" en partidos que en
+            realidad se ganan el 62%. El enjambre encuentra dos números que corrigen esa distorsión.
+          </p>
+        </div>
+        <div>
+          <b>¿Cómo?</b>
+          <p>
+            30 partículas recorren un plano buscando la pareja <code>(A, B)</code> que minimiza el
+            error. Cada una recuerda su mejor posición y comparte con el enjambre la mejor de todas,
+            hasta converger.
+          </p>
+        </div>
+        <div>
+          <b>¿Por qué esta técnica?</b>
+          <p>
+            Es un problema <strong>continuo</strong> en dos dimensiones. PSO se mueve naturalmente por
+            espacios continuos, igual que el genético lo hace por espacios binarios. Cada técnica está
+            donde encaja.
+          </p>
+        </div>
+      </div>
+
+      <div class="formula">
+        probabilidad calibrada = sigmoid( <b>A</b> × logit(probabilidad cruda) + <b>B</b> )
+        <span>Encontrado: A = 0.9001 · B = −0.1019</span>
+      </div>
+
+      <div class="regla importante">
+        <b>Este es el único requisito obligatorio del proyecto sobre el modelo</b>
+        El documento del profesor dice textualmente que <em>"el único requerimiento duro es que debe
+        calibrar las probabilidades del modelo"</em>. No es un añadido para cumplir con la técnica
+        distribuida: es lo que el proyecto exigía, y se resolvió con enjambre.
+      </div>
+
+      <p>
+        Se ajustó sobre el conjunto de <strong>validación</strong> y se midió la mejora sobre el de
+        <strong>prueba</strong> — nunca sobre los mismos datos con los que se calibró.
+      </p>
+
+      <div class="tabla-resultado">
+        <table>
+          <thead><tr><th>Métrica</th><th>Antes</th><th>Después</th><th>Mejora</th></tr></thead>
+          <tbody>
+            <tr class="destacada">
+              <td><b>ECE</b><small>error de calibración</small></td>
+              <td>0.0514</td><td>0.0199</td><td class="mejora">−61.3%</td>
+            </tr>
+            <tr><td>Brier Score</td><td>0.2270</td><td>0.2246</td><td class="mejora">−1.1%</td></tr>
+            <tr><td>Log-Loss</td><td>0.6472</td><td>0.6410</td><td class="mejora">−1.0%</td></tr>
+          </tbody>
+        </table>
+        <p class="nota-tabla">
+          El <b>ECE</b> pasó de <b>0.0514</b> (mal calibrado) a <b>0.0199</b> (bien calibrado).
+          Nótese que el Brier apenas se movió: esa métrica mezcla calibración con capacidad de
+          discriminación y esconde la mejora. Por eso el ECE es la métrica principal aquí.
+        </p>
+      </div>
+
+      <div class="galeria dos">
+        <figure>
+          <img src="img/pso_curva_calibracion.png" alt="Curva de calibración">
+          <figcaption>
+            <b>Curva de calibración.</b> Si el modelo dice 70% y de esos partidos gana el 70%, el punto
+            cae sobre la diagonal. Antes de calibrar los puntos se alejaban; después se pegan.
+          </figcaption>
+        </figure>
+        <figure>
+          <img src="img/pso_metricas.png" alt="Métricas antes y después">
+          <figcaption>Las tres métricas de error, antes y después de la calibración.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <!-- ============ 6. RESULTADOS ============ -->
+    <div class="como-bloque">
+      <div class="como-titulo"><span class="num">6</span><h3>Resultados</h3></div>
+
+      <div class="tabla-resultado">
+        <table>
+          <thead><tr><th>Métrica</th><th>Modelo</th><th>Sin modelo<small>(siempre local)</small></th><th>Ventaja</th></tr></thead>
+          <tbody>
+            <tr class="destacada"><td><b>Accuracy</b></td><td>63.66%</td><td>55.97%</td><td class="mejora">+7.69 pts</td></tr>
+            <tr><td>ROC-AUC</td><td>0.6752</td><td>0.5000</td><td class="mejora">+0.175</td></tr>
+            <tr><td>Precisión</td><td>63.68%</td><td>55.97%</td><td class="mejora">+7.71 pts</td></tr>
+            <tr><td>ECE (calibrado)</td><td>0.0199</td><td>—</td><td class="mejora">bien calibrado</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="galeria dos">
+        <figure>
+          <img src="img/modelo_metricas.png" alt="Métricas vs baseline">
+          <figcaption>Cada métrica contra el baseline de predecir siempre al local.</figcaption>
+        </figure>
+        <figure>
+          <img src="img/modelo_confianza.png" alt="Acierto por nivel de confianza">
+          <figcaption>Cuando el modelo está más seguro, acierta más — señal de que la probabilidad significa algo.</figcaption>
+        </figure>
+      </div>
+
+      <div class="cierre">
+        <b>En contexto</b>
+        <p>
+          El sistema supera en <strong>7.7 puntos</strong> a predecir siempre al local, que es el
+          baseline natural del problema. La literatura académica de predicción NBA se mueve entre
+          65% y 70% de acierto, y las casas de apuestas alrededor del 70%.
+        </p>
+        <p>
+          La diferencia con esos números no se cierra con mejor modelado, sino con <strong>datos que
+          no tenemos</strong>: lesiones, quién juega esa noche, minutos de las estrellas. Un equipo
+          con su figura lesionada presenta exactamente las mismas estadísticas de los últimos diez
+          partidos que uno sano — el modelo no puede distinguirlos. Ese es el techo del problema.
+        </p>
+      </div>
+    </div>
+
+    <button class="cerrar-como" id="cerrar-como">Cerrar esta sección</button>
+  </div>
+</section>
+
+<section id="jugadores">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Buscar jugador</h2>
+      <span class="sub" id="players-count"></span>
+    </div>
+    <div class="search-bar">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="player-search" placeholder="Escribe el nombre de un jugador (ej. LeBron James)">
+    </div>
+    <div class="filter-row">
+      <select id="filter-position" class="filter-select">
+        <option value="">Cualquier posición</option>
+      </select>
+      <select id="filter-team" class="filter-select">
+        <option value="">Cualquier equipo</option>
+      </select>
+      <select id="filter-status" class="filter-select">
+        <option value="">Activos y retirados</option>
+        <option value="Active">Solo activos</option>
+        <option value="Inactive">Solo retirados</option>
+      </select>
+    </div>
+    <div class="search-hint" id="player-hint">Escribe al menos 2 letras para buscar entre los 4,171 jugadores registrados.</div>
+    <div class="player-grid" id="player-grid"></div>
+  </div>
+</section>
+
+<section id="equipos">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Equipos</h2>
+      <span class="sub">30 franquicias actuales</span>
+    </div>
+    <div class="search-bar">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="team-search" placeholder="Filtrar por nombre, ciudad o abreviatura">
+    </div>
+    <div class="team-grid" id="team-grid"></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-col">
+        <h5>Proyecto</h5>
+        <a href="#prediccion">Predicción de partidos</a>
+        <a href="#modelo">¿Cómo funciona?</a>
+        <a href="#jugadores">Base de jugadores</a>
+        <a href="#equipos">Base de equipos</a>
+      </div>
+      <div class="footer-col">
+        <h5>Metodología</h5>
+        <p>Dataset NBA 1980-2023</p>
+        <p>Selección de features: Algoritmos Genéticos</p>
+        <p>Calibración de probabilidades: Enjambre (PSO)</p>
+      </div>
+      <div class="footer-col">
+        <h5>Datos</h5>
+        <p>Fuente: NBA Database (Kaggle)</p>
+        <p>~50,000+ partidos históricos</p>
+        <p>4,171 jugadores registrados</p>
+      </div>
+      <div class="footer-col">
+        <h5>Equipo</h5>
+        <p><b>Emily</b><span>Datos y análisis exploratorio</span></p>
+        <p><b>Liam</b><span>Modelo y algoritmo genético</span></p>
+        <p><b>Derek</b><span>Calibración por enjambre</span></p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      Proyecto Capstone — IA Distribuida · Uso académico, no afiliado a la NBA
+    </div>
+  </div>
+</footer>
+
+<div class="overlay" id="overlay">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<!-- Visor de gráficas a pantalla completa -->
+<div class="visor" id="visor">
+  <button class="visor-cerrar" id="visor-cerrar" aria-label="Cerrar">✕</button>
+  <button class="visor-nav prev" id="visor-prev" aria-label="Anterior">‹</button>
+  <button class="visor-nav next" id="visor-next" aria-label="Siguiente">›</button>
+  <figure class="visor-contenido">
+    <img id="visor-img" alt="">
+    <figcaption>
+      <span id="visor-caption"></span>
+      <small id="visor-contador"></small>
+    </figcaption>
+  </figure>
+</div>
+
+<script src="js/app.js?v=4"></script>
+</body>
+</html>

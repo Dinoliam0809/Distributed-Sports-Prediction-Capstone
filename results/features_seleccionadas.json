@@ -1,0 +1,75 @@
+{
+  "features_todas": [
+    "win_rate_diff",
+    "pts_diff",
+    "pts_allowed_diff",
+    "fg_pct_diff",
+    "fg3_pct_diff",
+    "ast_diff",
+    "tov_diff",
+    "reb_diff",
+    "streak_diff",
+    "rest_days_diff",
+    "home_win_rate_diff",
+    "h2h_diff",
+    "net_rating_diff",
+    "elo_diff",
+    "standing_diff",
+    "b2b_diff",
+    "win_rate_3_diff",
+    "win_rate_30_diff",
+    "net_rating_3_diff",
+    "net_rating_30_diff"
+  ],
+  "features_activas": [
+    "win_rate_diff",
+    "ast_diff",
+    "tov_diff",
+    "reb_diff",
+    "streak_diff",
+    "home_win_rate_diff",
+    "net_rating_diff",
+    "elo_diff",
+    "standing_diff",
+    "b2b_diff"
+  ],
+  "fitness_final": 0.7049685468895079,
+  "config": {
+    "poblacion": 40,
+    "generaciones": 30,
+    "p_mutacion": 0.12,
+    "torneo": 3,
+    "min_features": 10,
+    "fitness": "ROC-AUC en validaci\u00f3n"
+  },
+  "comparativa": {
+    "con_todas": {
+      "accuracy": 0.637704478412443,
+      "auc": 0.6775686971198656,
+      "f1": 0.7141950497144066
+    },
+    "con_seleccionadas": {
+      "accuracy": 0.6366318047733976,
+      "auc": 0.6751936324103682,
+      "f1": 0.7155154314507663
+    }
+  },
+  "eficiencia": {
+    "reduccion_features_pct": 50.0,
+    "reduccion_entrenamiento_pct": 82.5418533870028,
+    "reduccion_memoria_pct": 47.61904761904761
+  },
+  "auc_por_tamano": {
+    "10": 0.7059685468895079,
+    "11": 0.7059564569792635,
+    "12": 0.7059760311196592,
+    "13": 0.7059670500434776,
+    "14": 0.7057979064420569,
+    "15": 0.7057398748728833,
+    "16": 0.7056386650528363,
+    "17": 0.7054955435439418,
+    "18": 0.7053525371770496,
+    "19": 0.7044874753135546,
+    "20": 0.7044348554184906
+  }
+}

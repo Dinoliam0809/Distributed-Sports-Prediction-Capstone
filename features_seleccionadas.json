@@ -1,0 +1,19 @@
+{
+    "features_seleccionadas": [
+        "win_rate_diff",
+        "pts_diff",
+        "fg_pct_diff",
+        "ast_diff",
+        "tov_diff",
+        "streak_diff",
+        "rest_days_diff",
+        "home_win_rate_diff",
+        "net_rating_diff",
+        "elo_diff",
+        "standing_diff",
+        "b2b_diff"
+    ],
+    "total_seleccionadas": 12,
+    "fitness_final": 0.6300811767115689,
+    "algoritmo": "Algoritmo Gen\u00e9tico + Regresi\u00f3n Log\u00edstica"
+}

@@ -1,0 +1,29 @@
+{
+  "modelo": "Regresi\u00f3n log\u00edstica + features seleccionadas por algoritmo gen\u00e9tico",
+  "fecha": "2026-08-07",
+  "test": {
+    "accuracy": 0.6366318047733976,
+    "precision": 0.6367713004484304,
+    "recall": 0.8164829899377096,
+    "f1": 0.7155154314507663,
+    "auc": 0.6751936324103682,
+    "brier": 0.22697103331829693
+  },
+  "matriz_confusion": {
+    "tp": 1704,
+    "tn": 670,
+    "fp": 972,
+    "fn": 383
+  },
+  "baselines": {
+    "siempre_local_accuracy": 0.559667471171896,
+    "siempre_local_f1": 0.7176753782668501,
+    "siempre_local_auc": 0.5,
+    "sin_ga_accuracy": 0.637704478412443,
+    "sin_ga_auc": 0.6775686971198656
+  },
+  "n_train": 41145,
+  "n_val": 5969,
+  "n_test": 3729,
+  "umbral_optimo": 0.51
+}
